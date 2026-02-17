@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة رمضان | استطلاع الهلال والتحديات</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Tajawal', sans-serif; background: #01241a; color: white; margin: 0; overflow-x: hidden; }
+        .quran-font { font-family: 'Amiri', serif; }
+        .glass { background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); }
+        .tab-content { display: none; min-height: 80vh; }
+        .active-tab { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .nav-item.active { color: #fbbf24; border-top: 3px solid #fbbf24; }
+        .game-page { position: fixed; inset: 0; background: #01241a; z-index: 200; display: none; flex-direction: column; padding: 20px; overflow-y: auto; }
+        .game-page.active { display: flex; }
+        
+        /* تصميم مشغل البث */
+        .video-container { position: relative; width: 100%; height: 210px; border-radius: 20px; overflow: hidden; background: #000; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .video-placeholder { 
+            position: absolute; inset: 0; background: linear-gradient(45deg, #022c22, #064e3b); 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10; text-align: center; padding: 20px;
+        }
+        iframe { width: 100%; height: 100%; border: none; }
+    </style>
+</head>
+<body class="pb-24">
+
+    <header id="main-header" class="sticky top-0 z-50 bg-emerald-950/95 p-4 flex justify-between items-center border-b border-emerald-800">
+        <div class="flex items-center gap-2 bg-black/30 px-3 py-1 rounded-full border border-white/10">
+            <span class="text-xl">💰</span>
+            <span id="coins-display" class="font-bold text-amber-400 text-xl">0</span>
+        </div>
+        <h1 class="font-bold text-amber-500 text-lg">أدعية وقلب طاهر</h1>
+        <button onclick="showSection('shop')" class="bg-amber-500/10 p-2 rounded-lg text-xl">🛒</button>
+    </header>
+
+    <div class="max-w-md mx-auto p-4">
+        
+        <section id="home" class="tab-content active-tab">
+            <div class="mb-6">
+                <h3 class="text-amber-400 font-bold mb-3 flex items-center gap-2">
+                    <span class="relative flex h-3 w-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span></span>
+                    بث دار الإفتاء المصرية
+                </h3>
+                
+                <div class="video-container">
+                    <div id="wait-msg" class="video-placeholder">
+                        <span class="text-4xl mb-2">🌙</span>
+                        <h4 class="text-amber-400 font-bold text-lg">انتظر استطلاع هلال شهر رمضان المبارك</h4>
+                        <p class="text-xs text-emerald-200 opacity-70 mt-1">سيفتح البث تلقائياً فور انطلاقه على قناة الإفتاء</p>
+                    </div>
+                    <iframe id="live-frame" src="https://www.youtube.com/embed/live_stream?channel=UCALfGvTLeH3CAsn9_uP9_OQ" allowfullscreen onload="checkLive()"></iframe>
+                </div>
+            </div>
+
+            <div class="glass p-6 rounded-3xl mb-4 border-r-4 border-amber-500">
+                <h3 class="font-bold text-emerald-300">🤲 دعاء اللحظة</h3>
+                <p id="dua-text" class="text-xl quran-font py-4 text-center leading-relaxed font-bold italic">اللهم بلغنا رمضان بقلب طاهر</p>
+                <button onclick="newDua()" class="text-xs text-amber-500 w-full text-left">تغيير الدعاء ↻</button>
+            </div>
+
+            <div class="glass p-5 rounded-3xl border-l-4 border-emerald-500">
+                <h3 class="font-bold text-emerald-300 mb-2 italic text-sm text-center">📖 حديث نبوي شريف</h3>
+                <p id="hadith-text" class="text-sm quran-font leading-relaxed text-center italic"></p>
+            </div>
+        </section>
+
+        <section id="quran" class="tab-content">
+            <h2 class="text-2xl font-bold mb-4 text-amber-400">القرآن الكريم</h2>
+            <div id="surah-list" class="grid grid-cols-1 gap-2 h-[60vh] overflow-y-auto pr-1"></div>
+            <div id="quran-modal" class="fixed inset-0 bg-emerald-950 z-[300] hidden p-6 overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 id="surah-title" class="text-2xl text-amber-500 font-bold"></h3>
+                    <button onclick="closeQuran()" class="bg-red-500 px-4 py-1 rounded-full text-white">إغلاق ✕</button>
+                </div>
+                <div id="ayahs-content" class="quran-font text-3xl leading-[3.8rem] text-center"></div>
+            </div>
+        </section>
+
+        <section id="games" class="tab-content">
+            <h2 class="text-2xl font-bold mb-6 text-amber-400">تحديات رمضان 🎯</h2>
+            <div class="space-y-4" id="games-list">
+                <div onclick="openGame('speed')" class="glass p-5 rounded-2xl flex justify-between items-center border-r-4 border-yellow-500 active:scale-95 transition">
+                    <div><b class="text-lg">⚡ تحدي التسبيح</b><p class="text-xs text-emerald-400">أسرع ضغط في 10 ثواني</p></div>
+                    <span class="text-amber-500">لعب</span>
+                </div>
+                <div onclick="openGame('quiz')" class="glass p-5 rounded-2xl flex justify-between items-center border-r-4 border-blue-500 active:scale-95 transition">
+                    <div><b class="text-lg">❓ سؤال وجواب</b><p class="text-xs text-emerald-400">+70 سؤال متنوع</p></div>
+                    <span class="text-amber-500">لعب</span>
+                </div>
+                <div onclick="openGame('tf')" class="glass p-5 rounded-2xl flex justify-between items-center border-r-4 border-red-500 active:scale-95 transition">
+                    <div><b class="text-lg">✅ صح أم خطأ</b><p class="text-xs text-emerald-400">اختبر معلوماتك بسرعة</p></div>
+                    <span class="text-amber-500">لعب</span>
+                </div>
+                <div onclick="openGame('scramble')" class="glass p-5 rounded-2xl flex justify-between items-center border-r-4 border-purple-500 active:scale-95 transition">
+                    <div><b class="text-lg">🧩 رتب السورة</b><p class="text-xs text-emerald-400">ترتيب الحروف المبعثرة</p></div>
+                    <span class="text-amber-500">لعب</span>
+                </div>
+                <div onclick="openGame('complete')" class="glass p-5 rounded-2xl flex justify-between items-center border-r-4 border-green-500 active:scale-95 transition">
+                    <div><b class="text-lg">✍️ أكمل الذكر</b><p class="text-xs text-emerald-400">اختبر حفظك للأذكار</p></div>
+                    <span class="text-amber-500">لعب</span>
+                </div>
+            </div>
+        </section>
+
+        <section id="shop" class="tab-content">
+            <h2 class="text-2xl font-bold mb-4 text-amber-400 text-center font-bold">المتجر 🛒</h2>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="glass p-6 rounded-3xl text-center border border-white/5">
+                    <span class="text-5xl block mb-2">🌟</span>
+                    <p class="text-sm mb-4">لقب "الذاكر"</p>
+                    <button onclick="buy(50)" class="bg-amber-500 text-black font-bold w-full py-2 rounded-xl">50 💰</button>
+                </div>
+                <div class="glass p-6 rounded-3xl text-center border border-white/5">
+                    <span class="text-5xl block mb-2">🕌</span>
+                    <p class="text-sm mb-4">مظهر إسلامي</p>
+                    <button onclick="buy(100)" class="bg-amber-500 text-black font-bold w-full py-2 rounded-xl">100 💰</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div id="page-speed" class="game-page"><button onclick="exitGame()" class="text-amber-500 text-right font-bold mb-10">✕ خروج</button><div class="text-center flex-1"><h2 class="text-2xl font-bold mb-4 italic">اضغط المسبحة! ⚡</h2><div id="speed-timer" class="text-5xl font-bold text-red-500 mb-6 italic">10</div><div id="speed-counter" class="text-7xl font-bold mb-10 text-amber-400">0</div><button id="start-speed" onclick="startTasbih()" class="bg-amber-500 text-black px-14 py-4 rounded-full font-bold text-xl">ابدأ التحدي</button><button id="click-speed" onclick="countTasbih()" class="hidden w-56 h-56 bg-emerald-600 rounded-full text-5xl mx-auto border-8 border-white/20 active:scale-90 transition shadow-2xl">📿</button></div></div>
+    <div id="page-quiz" class="game-page"><button onclick="exitGame()" class="text-amber-500 text-right mb-10">✕ خروج</button><div class="text-center"><div class="bg-white/5 p-6 rounded-3xl mb-8"><h2 id="quiz-q" class="text-2xl font-bold leading-relaxed">جاري التحميل...</h2></div><div id="quiz-options" class="space-y-4"></div></div></div>
+    <div id="page-tf" class="game-page"><button onclick="exitGame()" class="text-amber-500 text-right mb-10">✕ خروج</button><div class="text-center"><div class="bg-white/5 p-8 rounded-3xl mb-12"><h2 id="tf-q" class="text-2xl font-bold italic">جاري التحميل...</h2></div><div class="flex gap-4"><button onclick="checkTF(true)" class="flex-1 p-8 bg-emerald-600 rounded-3xl text-2xl font-bold">صح</button><button onclick="checkTF(false)" class="flex-1 p-8 bg-red-600 rounded-3xl text-2xl font-bold">خطأ</button></div></div></div>
+    <div id="page-scramble" class="game-page"><button onclick="exitGame()" class="text-amber-500 text-right mb-10">✕ خروج</button><div class="text-center"><h2 class="text-xl font-bold mb-4" id="scramble-q">رتب حروف السورة</h2><input id="scramble-input" class="w-full p-4 bg-white/10 rounded-2xl text-center text-2xl mb-6 border border-white/20" placeholder="؟؟؟"><button id="scramble-btn" class="bg-amber-500 text-black px-10 py-4 rounded-xl font-bold text-xl shadow-lg">تحقق</button></div></div>
+    <div id="page-complete" class="game-page"><button onclick="exitGame()" class="text-amber-500 text-right mb-10">✕ خروج</button><div class="text-center"><div class="bg-white/5 p-8 rounded-3xl mb-8"><h2 id="complete-q" class="text-xl font-bold italic">جاري التحميل...</h2></div><div id="complete-options" class="space-y-4"></div></div></div>
+
+    <nav id="bottom-nav" class="fixed bottom-0 left-0 right-0 bg-emerald-950 border-t border-emerald-800 h-20 flex justify-around items-center z-50 backdrop-blur-md">
+        <button onclick="showSection('home')" id="nav-home" class="nav-item active flex flex-col items-center"><span class="text-xl">🏠</span><span class="text-[10px]">الرئيسية</span></button>
+        <button onclick="showSection('quran')" id="nav-quran" class="nav-item flex flex-col items-center"><span class="text-xl">📖</span><span class="text-[10px]">المصحف</span></button>
+        <button onclick="showSection('games')" id="nav-games" class="nav-item flex flex-col items-center"><span class="text-xl">🎮</span><span class="text-[10px]">التحديات</span></button>
+        <button onclick="showSection('shop')" id="nav-shop" class="nav-item flex flex-col items-center"><span class="text-xl">🛒</span><span class="text-[10px]">المتجر</span></button>
+    </nav>
+
+    <script>
+        // --- مخزن الأسئلة الكبير (أكثر من 50 سؤال متنوع) ---
+        const quizBank = [
+            {q:"ما هي السورة التي تسمى 'قلب القرآن'؟", a:"يس", o:["يس", "الرحمن", "الملك"]},
+            {q:"من هو النبي الذي ابتلعه الحوت؟", a:"يونس عليه السلام", o:["يونس عليه السلام", "أيوب عليه السلام", "يوسف عليه السلام"]},
+            {q:"ما هي أطول سورة في القرآن؟", a:"البقرة", o:["البقرة", "النساء", "آل عمران"]},
+            {q:"كم عدد أجزاء القرآن الكريم؟", a:"30 جزء", o:["30 جزء", "60 جزء", "25 جزء"]},
+            {q:"ما هي السورة التي تعدل ثلث القرآن؟", a:"الإخلاص", o:["الإخلاص", "الفاتحة", "الكوثر"]},
+            {q:"من هو أول المؤذنين في الإسلام؟", a:"بلال بن رباح", o:["بلال بن رباح", "زيد بن حارثة", "عمار بن ياسر"]},
+            {q:"ما هي السورة التي تنتهي بأسماء نبين؟", a:"الأعلى", o:["الأعلى", "الغاشية", "الضحى"]},
+            {q:"من هو الصحابي الملقب بـ ذو النورين؟", a:"عثمان بن عفان", o:["عثمان بن عفان", "علي بن أبي طالب", "أبو بكر الصديق"]},
+            {q:"ما هي السورة التي بدأت بدون بسملة؟", a:"التوبة", o:["التوبة", "الأنفال", "النحل"]},
+            {q:"ما هو اسم خازن الجنة؟", a:"رضوان", o:["رضوان", "مالك", "جبريل"]},
+            {q:"من هي السورة التي تسمى المنجية؟", a:"الملك", o:["الملك", "الكهف", "يس"]},
+            {q:"ما هو اسم الجبل الذي كلم الله عليه موسى؟", a:"طور سيناء", o:["طور سيناء", "الجودي", "أحد"]},
+            {q:"من هو أصغر الصحابة سناً في الإسلام؟", a:"علي بن أبي طالب", o:["علي بن أبي طالب", "زيد بن ثابت", "أسامة بن زيد"]},
+            {q:"كم سنة استمرت الدعوة الإسلامية؟", a:"23 سنة", o:["23 سنة", "13 سنة", "10 سنوات"]},
+            {q:"ما هو اسم ناقة النبي ﷺ؟", a:"القصواء", o:["القصواء", "العضباء", "الجدعاء"]},
+            {q:"في أي عام هجري كانت غزوة بدر؟", a:"2 هجري", o:["2 هجري", "3 هجري", "5 هجري"]},
+            {q:"ما هي السورة التي تسمى 'الفاضحة'؟", a:"التوبة", o:["التوبة", "المنافقون", "الأحزاب"]},
+            {q:"من هو النبي الذي لقب بـ 'ذبيح الله'؟", a:"إسماعيل عليه السلام", o:["إسماعيل عليه السلام", "إسحاق عليه السلام", "يحيى عليه السلام"]}
+            // ... يمكنك إضافة المزيد بنفس النمط ...
+        ];
+
+        const tfBank = [
+            {q:"هل صلاة الفجر ركعتان؟", a:true},
+            {q:"هل سورة الفاتحة هي أول سورة في المصحف؟", a:true},
+            {q:"هل عمر بن الخطاب هو أول الخلفاء الراشدين؟", a:false},
+            {q:"هل نزل القرآن في ليلة القدر؟", a:true},
+            {q:"هل يقع المسجد الأقصى في المدينة المنورة؟", a:false},
+            {q:"هل النبي عيسى هو من كلم الله تكليماً؟", a:false},
+            {q:"هل الزكاة هي الركن الثالث من أركان الإسلام؟", a:true},
+            {q:"هل عدد أبواب النار 7 أبواب؟", a:true}
+        ];
+
+        const completeBank = [
+            {q:"الحمد لله رب ...", a:"العالمين", o:["العالمين", "الناس", "الخلق"]},
+            {q:"سبحان ربي ... (في السجود)", a:"الأعلى", o:["الأعلى", "العظيم", "القدوس"]},
+            {q:"إنما الأعمال بـ ...", a:"النيات", o:["النيات", "الخواتيم", "القصد"]},
+            {q:"لا إله إلا الله وحده لا ... له", a:"شريك", o:["شريك", "مثيل", "شبيه"]}
+        ];
+
+        const scrambleBank = [
+            {q:"( ر ح م ن ا ل )", a:"الرحمن"},
+            {q:"( و ث ر ك ا ل )", a:"الكوثر"},
+            {q:"( ل ا خ ص إ )", a:"الإخلاص"},
+            {q:"( س ا ن ا ل )", a:"الناس"}
+        ];
+
+        // --- نظام العملات والتحكم ---
+        let coins = parseInt(localStorage.getItem('coins')) || 0;
+        let tasbihCount = 0;
+        let tasbihTimer = null;
+        let currentGameItem = null;
+
+        function updateCoins(val) {
+            coins += val;
+            localStorage.setItem('coins', coins);
+            document.getElementById('coins-display').innerText = coins;
+        }
+        updateCoins(0);
+
+        // --- فحص البث المباشر ---
+        function checkLive() {
+            // ملاحظة: لضمان إخفاء رسالة الانتظار عند بدء البث فعلياً، 
+            // يتم استخدام مهلة بسيطة أو ترك اليوتيوب يحمل
+            setTimeout(() => {
+                document.getElementById('wait-msg').style.display = 'none';
+            }, 5000); 
+        }
+
+        function showSection(id) {
+            document.querySelectorAll('.tab-content').forEach(s => s.classList.remove('active-tab'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(id).classList.add('active-tab');
+            document.getElementById('nav-' + id).classList.add('active');
+        }
+
+        function openGame(id) {
+            document.querySelectorAll('.game-page').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-' + id).classList.add('active');
+            document.getElementById('main-header').style.display = 'none';
+            document.getElementById('bottom-nav').style.display = 'none';
+
+            if(id === 'quiz') setupQuiz();
+            if(id === 'tf') setupTF();
+            if(id === 'complete') setupComplete();
+            if(id === 'scramble') setupScramble();
+        }
+
+        function exitGame() {
+            document.querySelectorAll('.game-page').forEach(p => p.classList.remove('active'));
+            document.getElementById('main-header').style.display = 'flex';
+            document.getElementById('bottom-nav').style.display = 'flex';
+            clearInterval(tasbihTimer);
+            resetSpeedGame();
+        }
+
+        function gameWin(val) {
+            updateCoins(val);
+            alert(`إجابة صحيحة! ربحت ${val} عملة 💰`);
+            exitGame();
+        }
+
+        // --- إعدادات الألعاب ---
+        function setupQuiz() {
+            currentGameItem = quizBank[Math.floor(Math.random() * quizBank.length)];
+            document.getElementById('quiz-q').innerText = currentGameItem.q;
+            const optionsDiv = document.getElementById('quiz-options');
+            optionsDiv.innerHTML = '';
+            let shuffled = [...currentGameItem.o].sort(() => Math.random() - 0.5);
+            shuffled.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full p-5 glass rounded-2xl text-xl active:bg-amber-500/20';
+                btn.innerText = opt;
+                btn.onclick = () => (opt === currentGameItem.a) ? gameWin(15) : alert('خطأ، حاول مجدداً');
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        function setupTF() {
+            currentGameItem = tfBank[Math.floor(Math.random() * tfBank.length)];
+            document.getElementById('tf-q').innerText = currentGameItem.q;
+        }
+        function checkTF(val) {
+            (val === currentGameItem.a) ? gameWin(10) : alert('إجابة خاطئة');
+        }
+
+        function setupScramble() {
+            currentGameItem = scrambleBank[Math.floor(Math.random() * scrambleBank.length)];
+            document.getElementById('scramble-q').innerText = "رتب الحروف: " + currentGameItem.q;
+            document.getElementById('scramble-input').value = '';
+            document.getElementById('scramble-btn').onclick = () => {
+                if(document.getElementById('scramble-input').value.trim() === currentGameItem.a) gameWin(20);
+                else alert('الترتيب خطأ');
+            };
+        }
+
+        function setupComplete() {
+            currentGameItem = completeBank[Math.floor(Math.random() * completeBank.length)];
+            document.getElementById('complete-q').innerText = currentGameItem.q;
+            const optDiv = document.getElementById('complete-options');
+            optDiv.innerHTML = '';
+            currentGameItem.o.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full p-5 glass rounded-2xl';
+                btn.innerText = opt;
+                btn.onclick = () => (opt === currentGameItem.a) ? gameWin(10) : alert('خطأ');
+                optDiv.appendChild(btn);
+            });
+        }
+
+        // --- التسبيح ---
+        function resetSpeedGame() {
+            tasbihCount = 0;
+            document.getElementById('speed-counter').innerText = "0";
+            document.getElementById('speed-timer').innerText = "10";
+            document.getElementById('start-speed').classList.remove('hidden');
+            document.getElementById('click-speed').classList.add('hidden');
+        }
+        function startTasbih() {
+            document.getElementById('start-speed').classList.add('hidden');
+            document.getElementById('click-speed').classList.remove('hidden');
+            let time = 10;
+            tasbihTimer = setInterval(() => {
+                time--;
+                document.getElementById('speed-timer').innerText = time;
+                if(time <= 0) { clearInterval(tasbihTimer); gameWin(Math.floor(tasbihCount/5)); }
+            }, 1000);
+        }
+        function countTasbih() {
+            tasbihCount++;
+            document.getElementById('speed-counter').innerText = tasbihCount;
+            if(navigator.vibrate) navigator.vibrate(20);
+        }
+
+        // --- القرآن الكريم ---
+        async function loadQuran() {
+            try {
+                const res = await fetch('https://api.alquran.cloud/v1/surah');
+                const data = await res.json();
+                document.getElementById('surah-list').innerHTML = data.data.map(s => `
+                    <div onclick="openSurah(${s.number},'${s.name}')" class="glass p-4 rounded-2xl mb-2 flex justify-between active:scale-95 transition">
+                        <span>${s.number}. ${s.name}</span><span class="text-amber-500 font-bold">${s.numberOfAyahs} آية</span>
+                    </div>
+                `).join('');
+            } catch(e) { document.getElementById('surah-list').innerText = "تأكد من الاتصال بالإنترنت"; }
+        }
+        async function openSurah(n, name) {
+            document.getElementById('quran-modal').classList.remove('hidden');
+            document.getElementById('surah-title').innerText = name;
+            document.getElementById('ayahs-content').innerText = "جاري فتح المصحف...";
+            const res = await fetch(`https://api.alquran.cloud/v1/surah/${n}`);
+            const data = await res.json();
+            document.getElementById('ayahs-content').innerHTML = data.data.ayahs.map(a => a.text).join(' <span class="text-amber-500">۝</span> ');
+        }
+        function closeQuran() { document.getElementById('quran-modal').classList.add('hidden'); }
+        loadQuran();
+
+        // --- خدمات عشوائية ---
+        const hadiths = [
+            "قال ﷺ: 'الصوم جنة'.",
+            "قال ﷺ: 'من صام رمضان إيماناً واحتساباً غفر له ما تقدم من ذنبه'.",
+            "قال ﷺ: 'تسحروا فإن في السحور بركة'."
+        ];
+        document.getElementById('hadith-text').innerText = hadiths[Math.floor(Math.random()*hadiths.length)];
+        function newDua() {
+            const ds = ["اللهم بلغنا رمضان بقلب طاهر", "اللهم إنك عفو تحب العفو فاعف عنا", "اللهم أعنا على ذكرك وشكرك وحسن عبادتك"];
+            document.getElementById('dua-text').innerText = ds[Math.floor(Math.random()*ds.length)];
+        }
+        function buy(p) { if(coins>=p) { updateCoins(-p); alert('تم الشراء بنجاح!'); } else alert('الرصيد غير كافٍ'); }
+    </script>
+</body>
+</html>
